@@ -1,0 +1,49 @@
+# PFed-AD Default Configuration
+
+# Federated Learning
+fl:
+  num_clients: 10
+  num_rounds: 100
+  local_epochs: 3
+  participation_rate: 1.0   # all clients participate each round
+
+# Non-IID partitioning
+data:
+  dirichlet_alpha: 0.1      # main experiment; sweep: [0.1, 0.5, 1.0]
+  window_size: 100
+  stride: 1
+  val_ratio: 0.1
+  seed: 42
+
+# Model (TranAD backbone)
+model:
+  d_model: 64
+  n_heads: 4
+  n_encoder_layers: 2       # body: first n_encoder_layers Transformer blocks
+  d_ff: 256
+  dropout: 0.1
+  # head: 2-layer MLP decoder  (hidden=128, output=n_sensors)
+  head_hidden: 128
+
+# Adaptive Top-k Compression
+compression:
+  k_min: 0.10               # 10% of body params
+  k_max: 0.50               # 50% of body params
+  ema_beta: 0.0             # 0.0 = disabled; 0.9 = enabled EMA smoothing
+
+# Training
+train:
+  lr: 0.0001
+  weight_decay: 0.00001
+  batch_size: 64
+  optimizer: adam
+
+# Evaluation
+eval:
+  anomaly_threshold: null   # null = use POT (Peaks-Over-Threshold) auto
+  point_adjust: true        # point-adjusted F1
+
+# Logging
+log:
+  results_dir: results/
+  log_interval: 10          # log every N rounds

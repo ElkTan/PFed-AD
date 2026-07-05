@@ -1,0 +1,42 @@
+# Quick config for SMAP — larger stride to handle bigger test set
+# SMAP test: 427617 timesteps → stride=50 → 8551 windows (86 MB, safe)
+
+fl:
+  num_clients: 10
+  num_rounds: 30
+  local_epochs: 2
+  participation_rate: 1.0
+
+data:
+  dirichlet_alpha: 0.1
+  window_size: 100
+  stride: 50               # 5x larger than MSL quick — keeps memory <100 MB
+  val_ratio: 0.1
+  seed: 42
+
+model:
+  d_model: 64
+  n_heads: 4
+  n_encoder_layers: 2
+  d_ff: 256
+  dropout: 0.1
+  head_hidden: 128
+
+compression:
+  k_min: 0.10
+  k_max: 0.50
+  ema_beta: 0.0
+
+train:
+  lr: 0.0001
+  weight_decay: 0.00001
+  batch_size: 64
+  optimizer: adam
+
+eval:
+  anomaly_threshold: null
+  point_adjust: true
+
+log:
+  results_dir: results/
+  log_interval: 5

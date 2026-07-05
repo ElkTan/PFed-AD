@@ -1,0 +1,42 @@
+# Medium config for SMAP — 100 rounds, stride=20 (better training signal than stride=50)
+# GPU handles model; CPU RAM: ~215 MB for test windows at stride=20
+
+fl:
+  num_clients: 10
+  num_rounds: 100
+  local_epochs: 3
+  participation_rate: 1.0
+
+data:
+  dirichlet_alpha: 0.1
+  window_size: 100
+  stride: 20              # 427617 timesteps → ~21380 windows (~215 MB)
+  val_ratio: 0.1
+  seed: 42
+
+model:
+  d_model: 64
+  n_heads: 4
+  n_encoder_layers: 2
+  d_ff: 256
+  dropout: 0.1
+  head_hidden: 128
+
+compression:
+  k_min: 0.10
+  k_max: 0.50
+  ema_beta: 0.0
+
+train:
+  lr: 0.0001
+  weight_decay: 0.00001
+  batch_size: 64
+  optimizer: adam
+
+eval:
+  anomaly_threshold: null
+  point_adjust: true
+
+log:
+  results_dir: results/medium/
+  log_interval: 10

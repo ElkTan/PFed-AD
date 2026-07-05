@@ -1,0 +1,94 @@
+% PFed-AD Architecture Diagram
+% Fig 1: Body/Head split + FL workflow (standalone, compatible with IEEE double-column)
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{tikz}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta,shapes.geometric,positioning,fit,backgrounds,decorations.pathreplacing}
+
+\begin{document}
+\begin{tikzpicture}[
+    font=\small,
+    >=Stealth,
+    box/.style={draw, rounded corners=3pt, minimum width=1.6cm, minimum height=0.6cm, align=center},
+    bodybox/.style={box, fill=blue!15, draw=blue!60},
+    headbox/.style={box, fill=orange!20, draw=orange!60},
+    serverbox/.style={box, fill=green!15, draw=green!60, minimum width=1.8cm},
+    arrow/.style={->, thick},
+    dasharrow/.style={->, thick, dashed, gray},
+    label/.style={font=\footnotesize, align=center},
+]
+
+% ── Left: Client i ──────────────────────────────────────────────────────────
+\node[bodybox, minimum width=2.2cm, minimum height=0.7cm] (enc) at (0,0)
+    {Encoder $E$\\{\tiny (Body, shared)}};
+
+\node[headbox, minimum width=2.2cm, minimum height=0.7cm] (dec) at (0,-1.3)
+    {Decoder $D_i$\\{\tiny (Head, local)}};
+
+\node[label] at (0,0.75) {Input $\mathbf{x}_t$};
+\draw[arrow] (0,0.55) -- (enc.north);
+\draw[arrow] (enc.south) -- (dec.north);
+
+\node[label, align=left] at (0,-2.05) {Anomaly score:\\$s = \|\mathbf{x}_t - D_i(E(\mathbf{x}_t))\|^2$};
+
+% Client box
+\begin{scope}[on background layer]
+  \node[draw=black!40, rounded corners=5pt, fill=gray!6, fit=(enc)(dec),
+        inner sep=8pt, label=above:{{\textbf{Client $i$}}}] (client) {};
+\end{scope}
+
+% ── Gradient alignment box ───────────────────────────────────────────────────
+\node[bodybox, minimum width=3.0cm, minimum height=0.7cm] (align) at (0,-4.0)
+    {Grad-Align Score\\$\alpha_i = \tfrac{1+\cos(\mathbf{g}_i,\mathbf{g}_\text{global})}{2}$};
+
+\node[box, fill=purple!15, draw=purple!60, minimum width=3.0cm, minimum height=0.7cm]
+    (topk) at (0,-5.3)
+    {Adaptive Top-$k$\\$k_i = k_{\min}+(k_{\max}-k_{\min})(1-\alpha_i)$};
+
+\node[box, fill=purple!10, draw=purple!40, minimum width=3.0cm, minimum height=0.7cm]
+    (ef) at (0,-6.5)
+    {Error Feedback\\$\mathbf{e}_i \mathrel{+}= \mathbf{g}_i;\; \mathbf{s}_i = \mathrm{top}\text{-}k(\mathbf{e}_i);\; \mathbf{e}_i \mathrel{-}= \mathbf{s}_i$};
+
+\draw[arrow] (enc.south) -- ++(0,-0.25) -- ++(1.8,0) -- ++(0,-2.2) -- (align.east);
+\draw[arrow] (align.south) -- (topk.north);
+\draw[arrow] (topk.south) -- (ef.north);
+
+\begin{scope}[on background layer]
+  \node[draw=purple!40, rounded corners=5pt, fill=purple!4, fit=(align)(topk)(ef),
+        inner sep=6pt, label=right:{{\scriptsize Adaptive Compression}}] (comp) {};
+\end{scope}
+
+% ── Server ───────────────────────────────────────────────────────────────────
+\node[serverbox, minimum width=3.2cm, minimum height=0.9cm] (server) at (5.5,-3.2)
+    {\textbf{Server}\\FedAvg on body\\$\Delta\mathbf{W}_\text{body}$ only};
+
+% ── Communication arrows ──────────────────────────────────────────────────────
+\draw[arrow, blue!70, line width=1.2pt]
+    (ef.east) -- ++(0.4,0) -- ++(0,2.5) -- node[above, label, blue!80]
+    {sparse $\mathbf{s}_i$} (server.west);
+
+\draw[dasharrow, green!60!black, line width=1.2pt]
+    (server.west) -- ++(−0.5,0) -- node[right, label, green!70!black, xshift=2pt]
+    {global $\mathbf{W}_\text{body}$} ++(0,-2.5) -- (enc.east);
+
+% ── Multiple clients (right side) ────────────────────────────────────────────
+\node[label, gray] at (5.5,-1.0) {Client 1 \quad Client 2 \quad $\cdots$ \quad Client $N$};
+
+% Dotted lines from server to multiple clients
+\foreach \x in {4.0, 5.0, 6.2, 7.2} {
+    \draw[dasharrow, gray!60, thin] (server.north) -- ++(0, 0.4) -- (\x, -1.35);
+    \draw[arrow, gray!40, thin] (\x, -1.8) -- (\x, -2.05) -- (server.north);
+}
+
+% ── Legend ───────────────────────────────────────────────────────────────────
+\node[label] at (5.5,-5.5) {
+    \begin{tabular}{ll}
+        \tikz\draw[fill=blue!15,draw=blue!60] (0,0) rectangle (0.3,0.2); & Body (federated)\\
+        \tikz\draw[fill=orange!20,draw=orange!60] (0,0) rectangle (0.3,0.2); & Head (local only)\\
+        \tikz\draw[->,blue!70,line width=1pt] (0,0.1) -- (0.6,0.1); & Upload (sparse)\\
+        \tikz\draw[->,green!70!black,dashed,line width=1pt] (0,0.1) -- (0.6,0.1); & Download (full body)\\
+    \end{tabular}
+};
+
+\end{tikzpicture}
+\end{document}
